@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Simulador de colecistectomia</title>
+<meta name="claude:search" content="Simulador 3D interativo de colecistectomia videolaparoscópica em português. A pessoa posiciona trocartes, disseca o triângulo hepatocístico, confirma a visão crítica de segurança, clipa, secciona e retira a vesícula, com três casos, modo treino e avaliação e relatório final. Visual de torre de vídeo cirúrgica, com campo operatório e instrumentos. Também: laparoscopic cholecystectomy simulator, jogo de cirurgia.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <b id="ttl">Colecistectomia videolaparoscópica</b>
+    <dl id="vit">
+      <div><dt>FC</dt><dd id="v-fc">72</dd></div>
+      <div><dt>PA</dt><dd id="v-pa">124/78</dd></div>
+      <div><dt>CO₂ mmHg</dt><dd id="v-co">0</dd></div>
+      <div><dt>Sangue mL</dt><dd id="v-sg">0</dd></div>
+      <div><dt>Tempo</dt><dd id="v-t">00:00</dd></div>
+    </dl>
+    <nav>
+      <button id="b-som" aria-pressed="false">Som</button>
+      <button id="b-sobre">Sobre</button>
+      <button id="b-sair">Casos</button>
+    </nav>
+  </header>
+
+  <main id="stage" aria-label="Campo operatório">
+    <canvas id="cv"></canvas>
+    <div id="scope"></div>
+    <div id="labels"></div>
+    <i id="mira" hidden></i>
+    <div id="acesso" hidden></div>
+    <div id="views">
+      <button data-v="geral">Geral</button><button data-v="anterior">Anterior</button><button data-v="posterior">Posterior</button><button data-v="leito">Leito</button>
+      <button id="b-rot" aria-pressed="true">Rótulos</button><button id="z-in" aria-label="Aproximar">+</button><button id="z-out" aria-label="Afastar">−</button>
+    </div>
+    <p id="msg" role="status" aria-live="polite"></p>
+  </main>
+
+  <aside id="panel">
+    <ol id="steps"></ol>
+    <section id="guia"></section>
+    <div id="acts"></div>
+  </aside>
+
+  <footer id="tray" aria-label="Instrumentos"></footer>
+</div>
+
+<div id="inicio">
+  <div class="cx">
+    <h1>Colecistectomia videolaparoscópica</h1>
+    <p>Opere do primeiro trocarte à retirada da peça. Escolha um caso e o modo.</p>
+    <div id="casos" role="radiogroup" aria-label="Caso"></div>
+    <div id="modos" role="radiogroup" aria-label="Modo"></div>
+    <button id="b-go" class="pri">Iniciar cirurgia</button>
+    <small>Pacientes fictícios. Ferramenta educativa: não substitui treinamento supervisionado nem orienta conduta em pacientes reais.</small>
+  </div>
+</div>
+
+<div id="modal" hidden><div role="dialog" aria-modal="true" aria-labelledby="m-t" tabindex="-1" id="m-box"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="dados.js"></script>
+<script src="cena.js"></script>
+<script src="sim.js"></script>
+</body>
+</html>
