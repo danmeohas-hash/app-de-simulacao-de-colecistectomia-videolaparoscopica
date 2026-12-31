@@ -1,11 +1,11 @@
 // Conteúdo clínico: casos, etapas, instrumentos e textos.
 const CASOS = {
   eletiva: { nome:'Colelitíase eletiva', res:'Mulher, 42 anos, cólica biliar. Anatomia habitual, sem inflamação.',
-    fc:72, pa:[124,78], agudo:0, corcova:false, congelado:false },
-  aguda: { nome:'Colecistite aguda', res:'Homem, 58 anos, 48 h de dor, parede de 6 mm. Artéria hepática direita em corcova.',
-    fc:92, pa:[132,82], agudo:.65, corcova:true, congelado:false },
+    fc:72, pa:[124,78], calculo:.2, agudo:0, corcova:false, congelado:false },
+  aguda: { nome:'Colecistite aguda', res:'Homem, 58 anos, 48 h de dor, parede de 6 mm, bilirrubina 2,4 mg/dL. Artéria hepática direita em corcova.',
+    fc:92, pa:[132,82], calculo:.7, agudo:.65, corcova:true, congelado:false },
   dificil: { nome:'Triângulo hostil', res:'Homem, 71 anos, colecistite de repetição, fibrose densa. Saber parar faz parte do caso.',
-    fc:88, pa:[138,84], agudo:1, corcova:false, congelado:true }
+    fc:88, pa:[138,84], calculo:.3, agudo:1, corcova:false, congelado:true }
 };
 const ETAPAS = [
   { id:'acesso', nome:'Acesso e trocartes' },
@@ -31,7 +31,8 @@ const FER = [
   { id:'clip', nome:'Clipador', svg:'<path d="M2 12h32M34 12l6-7h16M34 12l6 7h16M50 5v14"/>' },
   { id:'tesoura', nome:'Tesoura', svg:'<path d="M2 12h34M36 12L56 4 40 13M36 12l20 8-16-9"/>' },
   { id:'asp', nome:'Aspirador', svg:'<path d="M2 8h52v8H2M44 12h.1M49 12h.1"/>' },
-  { id:'bag', nome:'Endobag', svg:'<path d="M2 12h24M26 4q30-4 30 8t-30 8z"/>' }
+  { id:'bag', nome:'Endobag', svg:'<path d="M2 12h24M26 4q30-4 30 8t-30 8z"/>' },
+  { id:'cateter', nome:'Cateter', svg:'<path d="M2 9h26M28 9q14 0 17 6t11 4M8 5v8"/>' }
 ];
 const PORTAS = [
   { x:200,y:296, n:'Umbilical, 10–12 mm', d:'Óptica e extração da peça.' },
@@ -45,6 +46,8 @@ const SOBRE = `<h2 id="m-t">Sobre o simulador</h2>
 <p>Mova o cursor para posicionar o instrumento. <b>Segure</b> para usar gancho, Maryland e aspirador; <b>toque</b> para pinça, clipador, tesoura e endobag. No celular, a ponta fica acima do dedo, marcada por um anel: arraste para mirar. Pinça, clipador, tesoura e endobag agem ao soltar; gancho, Maryland e aspirador ativam quando o dedo para e o anel se completa. Teclas 1 a 7 trocam o instrumento; a roda do mouse aproxima.</p>
 <h3>Clipagem</h3>
 <p>Artéria cística: um clipe proximal e secção com o gancho. Ducto cístico: dois clipes proximais, um distal e secção com a tesoura.</p>
+<h3>Colangiografia</h3>
+<p>Opcional, antes de seccionar o ducto. Clipe o ducto do lado da vesícula, faça a incisão parcial com a tesoura, passe o cateter, lave com soro e injete o contraste. O achado varia a cada cirurgia.</p>
 <h3>Visão crítica de segurança</h3>
 <p>Triângulo hepatocístico livre de gordura e fibrose; terço inferior da vesícula separado da placa cística; duas, e apenas duas, estruturas entrando na vesícula.</p>
 <h3>Referências</h3>

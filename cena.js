@@ -156,6 +156,15 @@ const Cena={
     const peda=(a,b,g)=>{if(b-a<.03)return;const p=[];for(let i=0;i<=6;i++)p.push(o.curve.getPointAt(mix(a,b,i/6)));const t=new Tubo(p,q=>o.r*(q<.01||q>.99?.05:1),o.m,24,14,o.nome);g.add(t.mesh);this.alvo.push(t.mesh)};
     peda(0,Math.max(0,u-gap),o.dist);peda(Math.min(1,u+gap),1,o.prox);o.clips.forEach(c=>(c.u<u?o.dist:o.prox).add(c.g));
   },
+  incisa(o,u){
+    const p=o.curve.getPointAt(u),m=this.inc=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat('#3d2a10',{clearcoat:.2}));
+    m.scale.set(.05,o.r*.75,.035);m.position.copy(p).add(V(0,o.r*.15,o.r*.92));m.quaternion.setFromUnitVectors(V(1,0,0),o.curve.getTangentAt(u));this.W.add(m);
+  },
+  poeCateter(o,u){
+    const p=o.curve.getPointAt(u).add(V(0,0,o.r*.9)),t=new Tubo([V(-4.6,-4.4,4.6),V(-1.9,-1.7,2),V(p.x-.35,p.y-.2,p.z+.35),p,o.curve.getPointAt(Math.min(.95,u+.12))],.038,mat('#6fb4dc',{roughness:.3}),60,10);
+    this.cat=t.mesh;this.W.add(t.mesh);
+  },
+  tiraCateter(){if(this.cat){this.W.remove(this.cat);this.cat=null}},
   poca(p,tipo,taxa,origem){
     const g=new THREE.Group(),m=this.M[tipo];
     for(let i=0;i<4;i++){const b=bolha(1,m,'poca');b.position.set((rnd()-.5)*.5,-i*.45,0);b.scale.set(.75-i*.13,.62,.28);b.rotation.set(0,0,rnd());b.userData.p=null;g.add(b);this.alvo.push(b)}
@@ -166,7 +175,7 @@ const Cena={
     const g=new THREE.Group(),aco=new THREE.MeshStandardMaterial({color:'#cfd6da',metalness:.55,roughness:.28}),pr=new THREE.MeshStandardMaterial({color:'#23282b',roughness:.45});
     const cyl=(r1,r2,l,m,y)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,l,18),m);c.position.y=y+l/2;g.add(c);return c};
     const barra=(w,h,d,x,y,z,rz=0,rx=0)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),aco);b.position.set(x,y,z);b.rotation.set(rx,0,rz);g.add(b);return b};
-    const s={pinca:.55,gancho:.5,maryland:.52,clip:.6,tesoura:.5,asp:0,bag:.2}[id];
+    const s={pinca:.55,gancho:.5,maryland:.52,clip:.6,tesoura:.5,asp:0,bag:.2,cateter:.5}[id];
     cyl(.115,.115,12,id==='asp'||id==='clip'?aco:pr,s+.12);if(id!=='asp')cyl(.09,.1,.14,aco,s);
     if(id==='gancho'){cyl(.028,.028,.5,aco,0);const h=cyl(.028,.028,.2,aco,0);h.rotation.z=1.57;h.position.set(-.09,.02,0)}
     else if(id==='pinca'){g.userData.j=[barra(.07,.6,.12,-.05,.3,0,.09),barra(.07,.6,.12,.05,.3,0,-.09)]}
@@ -174,6 +183,7 @@ const Cena={
     else if(id==='clip'){barra(.09,.62,.09,-.11,.32,0);barra(.09,.62,.09,.11,.32,0);barra(.2,.05,.05,0,.1,0)}
     else if(id==='tesoura'){barra(.05,.52,.1,-.06,.27,0,.16);barra(.05,.52,.1,.06,.27,.03,-.16)}
     else if(id==='asp'){for(let i=0;i<4;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.03,8,8),pr);f.position.set(0,.15+i*.12,.1);g.add(f)}}
+    else if(id==='cateter')cyl(.035,.035,.55,new THREE.MeshStandardMaterial({color:'#6fb4dc',roughness:.35}),0);
     else if(id==='bag'){const b=new THREE.Mesh(new THREE.TorusGeometry(.42,.02,8,30),aco);b.position.y=-.2;g.add(b)}
     return g;
   },

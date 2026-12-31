@@ -40,7 +40,7 @@ $('b-go').onclick=()=>inicia(escolha.caso,escolha.modo,'acesso');
 function irHome(){home=true;document.body.classList.add('home');$('inicio').hidden=false;$('acesso').hidden=true;zumbe(false);
   novo('eletiva','treino');salta('clipagem');$('msg').className='';home=true;vai('geral');pintaInicio()}
 function novo(caso,modo){
-  const c=CASOS[caso];G={caso,modo,c,etapa:'acesso',t:0,sangue:0,co:0,lift:0,lat:0,liftA:0,latA:0,peel:0,peelA:0,solta:0,soltaA:0,vcs:false,vcsTent:0,fotos:null,log:[],unico:{},calor:{},duro:0,portas:0,fim:false,ensaca:0,faces:{},critico:null};
+  const c=CASOS[caso];G={caso,modo,c,etapa:'acesso',t:0,sangue:0,co:0,lift:0,lat:0,liftA:0,latA:0,peel:0,peelA:0,solta:0,soltaA:0,vcs:false,vcsTent:0,fotos:null,log:[],unico:{},calor:{},duro:0,portas:0,fim:false,col:null,calculo:Math.random()<c.calculo,ensaca:0,faces:{},critico:null};
   C.monta(c);C.gb.set(GB.solta);
 }
 function inicia(caso,modo,et){
@@ -61,7 +61,7 @@ function some(o){o.visible=false;o.userData.b.h=0}
 
 // ---------- etapas ----------
 function entra(id){
-  G.etapa=id;$('acesso').hidden=id!=='acesso';$('views').hidden=id==='acesso';
+  G.etapa=id;bandeja();$('acesso').hidden=id!=='acesso';$('views').hidden=id==='acesso';
   if(id==='acesso'){acesso();usa('pinca')}
   if(id==='exposicao'){vai('geral');usa('pinca');if(matchMedia('(pointer:coarse)').matches)msg('A ponta fica acima do seu dedo. Arraste para mirar e solte para agir.',0,6)}
   if(id==='disseccao'){vai('anterior');usa('gancho')}
@@ -81,15 +81,16 @@ function painel(){
   if(G.etapa==='acesso'){const p=PORTAS[G.portas];
     h=G.portas===1&&G.co<8?`<h2>Pneumoperitônio</h2><p>Defina a pressão e insufle CO₂ antes dos demais trocartes.</p><label for="pr">Pressão: <b id="prv">${G.prv||6}</b> mmHg</label><input id="pr" type="range" min="4" max="24" value="${G.prv||6}" style="width:100%;height:44px;accent-color:#f0a04b">`
      :p?`<h2>Trocarte ${G.portas+1} de 4</h2><p><b>${p.n}</b><br>${p.d}</p><p>Toque no abdome para posicionar${treino()?'; o círculo mostra o alvo':''}.</p>`:'<h2>Portais posicionados</h2><p>Quatro trocartes inseridos, os três últimos sob visão direta.</p>';
-  }else{const g=GUIA[G.etapa];h=treino()?`<h2>${g[0]}</h2><p>${g[1]}</p><p>${g[2]}</p>`:`<h2>${g[0]}</h2>`;
+  }else{const g=G.col&&!G.col.feito&&G.etapa==='clipagem'?GCOL[G.col.e]:GUIA[G.etapa];h=treino()?`<h2>${g[0]}</h2><p>${g[1]}</p><p>${g[2]}</p>`:`<h2>${g[0]}</h2>`;
     if(treino()&&G.etapa==='disseccao')h+='<div id="prog"></div>'}
-  $('guia').innerHTML=h;const pr=$('pr');if(pr)pr.oninput=()=>{G.prv=+pr.value;$('prv').textContent=pr.value};
+  $('guia').innerHTML=h;if(G.etapa==='clipagem'&&G.col?.feito&&treino())$('guia').insertAdjacentHTML('beforeend','<p>Colangiografia concluída. No ducto, os 2 clipes do paciente vão além da incisão.</p>');const pr=$('pr');if(pr)pr.oninput=()=>{G.prv=+pr.value;$('prv').textContent=pr.value};
   const a=$('acts');a.innerHTML='';const bt=(n,f,pri)=>{const b=document.createElement('button');b.textContent=n;if(pri)b.className='pri';b.onclick=f;a.append(b)};
   if(G.etapa==='acesso'){if(G.portas===1&&G.co<8)bt('Insuflar',insufla,1);if(G.portas===4)bt('Introduzir a óptica',()=>entra('exposicao'),1)}
   else{
     if(G.etapa==='disseccao')bt('Declarar visão crítica',vcs,1);
     if(G.etapa==='revisao')bt('Concluir revisão',fimRevisao,1);
-    if('disseccao clipagem'.includes(G.etapa))bt('Mudar a conduta',conduta);
+    if(G.etapa==='clipagem'&&C.ducto.corte==null&&!G.col?.feito)bt(G.col?'Cancelar colangiografia':'Fazer colangiografia',()=>G.col?cancelaCol():iniciaCol());
+    if('disseccao clipagem'.includes(G.etapa)&&(!G.col||G.col.feito))bt('Mudar a conduta',conduta);
     $('b-rot').hidden=!treino();$('b-rot').setAttribute('aria-pressed',rot);
   }
   $('panel').scrollTop=0;progresso();
@@ -129,12 +130,14 @@ function insufla(){const p=G.prv||6;
 $('tray').innerHTML=FER.map((f,i)=>`<button id="f-${f.id}" data-f="${f.id}" title="Tecla ${i+1}"><svg viewBox="0 0 58 24" aria-hidden="true">${f.svg}</svg>${f.nome}</button>`).join('');
 $('tray').onclick=e=>{const b=e.target.closest('[data-f]');if(b)usa(b.dataset.f)};
 function usa(id){fer=id;zumbe(false);if(ferM)C.s.remove(ferM);ferM=C.instr(id);C.s.add(ferM);for(const f of FER)$('f-'+f.id).setAttribute('aria-pressed',f.id===id)}
+// O cateter só aparece na bandeja durante a colangiografia, no lugar do endobag
+function bandeja(){const on=!!G.col&&!G.col.feito;$('f-cateter').hidden=!on;$('f-bag').hidden=on}
 function vai(v){vista=v;zoom=1;for(const b of $('views').querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===v)}
 $('views').onclick=e=>{const v=e.target.dataset.v;if(v){vai(v);if(G.etapa==='disseccao')G.faces[v]=1}};
 $('b-rot').onclick=()=>{rot=!rot;$('b-rot').setAttribute('aria-pressed',rot)};
 const zz=d=>zoom=clamp(zoom*d,.6,1.4);$('z-in').onclick=()=>zz(.87);$('z-out').onclick=()=>zz(1.15);
 cv.addEventListener('wheel',e=>{e.preventDefault();zz(e.deltaY>0?1.06:.94)},{passive:false});
-addEventListener('keydown',e=>{if(home||!$('modal').hidden||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;const f=FER[+e.key-1];if(f)usa(f.id)});
+addEventListener('keydown',e=>{if(home||!$('modal').hidden||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;const f=FER.filter(f=>!$('f-'+f.id).hidden)[+e.key-1];if(f)usa(f.id)});
 // No toque, a ponta do instrumento fica DEDO px acima do dedo, para não ser encoberta.
 // Gancho, Maryland e aspirador só ativam após ARMA s com o dedo parado; os demais agem ao soltar.
 const DEDO=76,ARMA=.35,continuo=()=>'gancho maryland asp'.includes(fer);
@@ -174,6 +177,11 @@ function toque(){
   }
   else if(fer==='clip')clipa();
   else if(fer==='tesoura')corte();
+  else if(fer==='cateter'){
+    if(!G.col||G.col.feito)return;if(G.col.e==='clipe')return msg('Primeiro, um clipe do lado da vesícula.');if(G.col.e==='incisao')return msg('Primeiro, a incisão parcial do ducto com a tesoura.');
+    const n=perto();if(n?.k!=='ducto'||Math.abs(n.u-G.col.u)>.15)return msg('Leve o cateter até a incisão do ducto cístico.');
+    if(!C.cat){C.poeCateter(C.ducto,G.col.u);msg('Cateter no ducto cístico.')}radioscopia();
+  }
   else if(fer==='bag'){
     if(G.etapa!=='extracao')return msg(G.etapa==='revisao'?'Conclua a revisão antes de ensacar.':'A vesícula ainda está presa. Use o endobag no final.');
     if(k==='gb'&&!G.ensaca){G.ensaca=.001;msg('Peça no endobag, saindo pelo portal umbilical.')}else msg('Toque na vesícula para ensacá-la.');
@@ -188,6 +196,11 @@ function clipa(){
   }
   if(n.k==='cbd')return critica('Clipagem do colédoco','O clipe foi aplicado na via biliar principal. É o erro clássico: o colédoco tracionado parece continuação do ducto cístico. A visão crítica nas duas faces existe para evitar esta confusão.');
   if(n.k==='rha')return critica('Clipagem da artéria hepática direita','A artéria em corcova passa junto à vesícula e pode ser confundida com a cística. Um vaso calibroso no triângulo exige seguir seu trajeto até a parede da vesícula.');
+  if(n.k==='ducto'&&G.col&&n.o.corte==null){const c=G.col;
+    if(!c.feito&&c.e!=='clipe')return msg('Com a colangiografia em curso, não clipe o lado do paciente: o contraste não passaria.',1);
+    if(!c.feito&&n.u>.5)return msg('Para a colangiografia, clipe o ducto junto à vesícula.',1);
+    if(c.feito&&n.u<c.u+.08/n.o.len)return msg('Clipe além da incisão, do lado do paciente.',1);
+  }
   const o=n.o,min=.1/o.len;if(o.clips.some(c=>Math.abs(c.u-n.u)<min))return msg('Muito próximo do outro clipe. Deslize alguns milímetros.');
   if(n.k==='ducto'&&n.u>.84){reg('Clipe junto ao colédoco: risco de estenose',8);msg('Clipe muito próximo do colédoco: risco de estenose da via biliar.',1)}
   if(n.k==='arteria'&&o.corte==null){
@@ -198,6 +211,7 @@ function clipa(){
   const s=C.poc.find(p=>p.origem===o.nome);if(s&&o.corte!=null&&n.u>o.corte){s.taxa=0;msg('Coto controlado com clipe. Aspire para confirmar.')}
   else if(n.k==='arteria')msg(treino()?'Artéria clipada. Agora o gancho, entre o clipe e a vesícula.':'Artéria clipada.');
   else if(n.u<=.84)msg(`Clipe ${o.clips.length} no ducto.`);
+  if(n.k==='ducto'&&G.col?.e==='clipe'){G.col.e='incisao';usa('tesoura');msg('Agora, a incisão parcial do ducto, além do clipe.');painel()}
   if(o.corte!=null)verClip();
 }
 function corte(){
@@ -208,21 +222,27 @@ function corte(){
   if(n.k==='cbd')return critica('Secção do colédoco','Transecção da via biliar principal, com necessidade de reconstrução em centro hepatobiliar.');
   if(n.k==='rha')return critica('Secção da artéria hepática direita','Hemorragia importante e isquemia do lobo hepático direito.');
   if(n.o.corte!=null)return msg('Esta estrutura já foi seccionada.');
+  if(n.k==='ducto'&&G.col&&!G.col.feito){
+    if(G.col.e==='clipe')return msg('Primeiro, um clipe do lado da vesícula.');if(G.col.e==='cateter')return msg('O ducto já está aberto. Passe o cateter.');
+    const m=Math.max(...n.o.clips.map(c=>c.u));if(n.u<m+.09/n.o.len)return msg('Faça a incisão além do clipe, do lado do paciente.');if(n.u>.65)return msg('Muito perto do colédoco. Incise mais junto ao clipe.',1);
+    G.col.u=n.u;G.col.e='cateter';C.incisa(n.o,n.u);usa('cateter');msg('Ducto aberto parcialmente. Introduza o cateter.');return painel();
+  }
   if(n.k==='arteria'){if(treino())return msg('A artéria se secciona com o gancho, depois de um clipe do lado do paciente.',1);reg('Artéria seccionada com tesoura, sem coagular o lado da vesícula',3)}
   secciona(n);
 }
 // Artéria: 1 clipe proximal e gancho. Ducto: 2 clipes proximais, 1 distal e tesoura.
 function secciona(n){
   const o=n.o,min=n.k==='arteria'?1:2;
-  const fica=o.clips.filter(c=>c.u>n.u).length,ves=o.clips.filter(c=>c.u<n.u).length,nm=NOME[n.k];
+  const fica=o.clips.filter(c=>c.u>(n.k==='ducto'&&G.col?.feito?Math.max(n.u,G.col.u):n.u)).length,ves=o.clips.filter(c=>c.u<n.u).length,nm=NOME[n.k];
   if(o.clips.some(c=>Math.abs(c.u-n.u)<.05/o.len))return msg('A lâmina está sobre um clipe. Corte entre eles.');
   if(n.k==='ducto'&&treino()&&(fica<2||ves<1))return msg(`Faltam clipes: ${fica} de 2 do lado do paciente (à direita) e ${ves} de 1 do lado da vesícula.`,1,5);
+  if(n.k==='ducto'&&C.inc)C.inc.visible=false;
   C.corta(o,n.u);bipe(1500,.05,.08);const p=o.curve.getPointAt(Math.min(1,n.u+.06)).add(V(0,-.05,.12));
   if(!fica){reg(`Coto da ${nm} sem clipe`.replace('da ducto','do ducto'),15);C.poca(p,n.k==='ducto'?'bile':'sangue',n.k==='ducto'?.3:3,o.nome);msg(n.k==='ducto'?'Fístula biliar pelo coto cístico: clipe já.':'Sangramento arterial: clipe o coto já.',1,5)}
   else if(fica<min)reg(`Apenas 1 clipe no coto: ${nm}`,6);
   if(!ves&&n.k==='ducto'){reg('Bile extravasada da vesícula por falta de clipe distal',4);C.poca(o.curve.getPointAt(Math.max(0,n.u-.1)).add(V(0,-.1,.15)),'bile',0,'vesicula')}
   if(fica)msg(`Secção: ${nm}.`.replace('Secção: d','Secção do d').replace('Secção: a','Secção da a'));
-  verClip();
+  verClip();painel();
 }
 function verClip(){if(G.etapa==='clipagem'||G.etapa==='disseccao'){const ok=[C.ducto,C.arteria].every(o=>o.corte!=null&&o.clips.some(c=>c.u>o.corte));if(ok)setTimeout(()=>{if(!home&&!G.fim&&(G.etapa==='clipagem'||G.etapa==='disseccao'))entra('leito')},1400)}}
 
@@ -266,6 +286,44 @@ function segura(dt){
   if(k==='viscera'){msg('Gancho sobre víscera oca. Afaste.',1);if(esquenta(k,dt,.8)){G.calor[k]=-2;reg('Lesão térmica de víscera adjacente (duodeno, cólon ou omento)',12)}}
 }
 function escala(o,g){const b=o.userData.b,h=clamp(b.h);o.scale.copy(b.s0).multiplyScalar(.45+.55*h);o.material.color.copy(b.c0).lerp(cor(g?'#5a2c18':'#e8b78c'),(1-h)*.75)}
+
+// ---------- colangiografia (opcional, antes de seccionar o ducto) ----------
+function iniciaCol(){
+  const c=C.ducto.clips;if(c.length>1||c.some(x=>x.u>.55))return msg('Já há clipe do lado do paciente: o contraste não chegaria ao colédoco.',1,5);
+  G.col={e:c.length?'incisao':'clipe'};bandeja();vai('anterior');usa(c.length?'tesoura':'clip');painel();
+}
+function cancelaCol(){
+  if(G.col.e==='cateter'){C.tiraCateter();reg('Colangiografia interrompida após abrir o ducto',4);G.col.feito=true;msg('Exame interrompido. Clipe o ducto além da incisão.')}else G.col=null;
+  bandeja();usa('clip');painel();
+}
+function fimCol(t){C.tiraCateter();G.col.feito=true;reg(t,0);bandeja();usa('clip');painel();msg('Cateter retirado. Agora, 2 clipes do lado do paciente, além da incisão.',0,6)}
+function radioscopia(){
+  const s=G.col.rx=G.col.rx||{v:0,lavado:false,bolhas:false},VMIN=12;
+  modal(`<h2 id="m-t">Radioscopia</h2><canvas id="rx" class="rx" width="1040" height="800" role="img" aria-label="Imagem da colangiografia"></canvas>
+  <label for="cg-v" style="border:0;padding:0;min-height:0;display:block">Contraste injetado: <b id="cg-n"></b> mL</label><input type="range" id="cg-v" min="0" max="15" step="0.5">
+  <button id="cg-s"></button><h3>Sua leitura</h3><p id="cg-r" role="status"></p><div class="op">${LEITURA.map(l=>`<button data-l="${l[0]}">${l[1]}</button>`).join('')}</div>`,[['Voltar ao campo']]);
+  const pinta=()=>{desenhaRx($('rx'),{v:s.v,calculo:G.calculo,bolhas:s.bolhas,rotulos:treino()});$('cg-n').textContent=String(s.v).replace('.',',');$('cg-v').value=s.v;$('cg-s').textContent=s.lavado?(s.v?'Lavar com soro e repetir':'Cateter lavado'):'Lavar o cateter com soro'};
+  const diz=t=>{const r=$('cg-r');r.textContent=t;if(t)r.scrollIntoView({block:'nearest'})};
+  $('cg-v').oninput=e=>{const v=+e.target.value;if(!s.lavado&&v>0)s.bolhas=true;s.v=Math.max(s.v,v);pinta()};
+  $('cg-s').onclick=()=>{s.lavado=true;s.bolhas=false;s.v=0;diz('');pinta()};
+  $('m-box').querySelector('.op').onclick=e=>{const l=e.target.closest('[data-l]')?.dataset.l;if(!l)return;
+    if(!s.v)return diz('Injete o contraste antes de ler a imagem.');
+    const certo=s.bolhas&&s.v>=4&&l==='bolhas'?'bolhas':s.v<VMIN?'incompleto':s.bolhas?'bolhas':G.calculo?'calculo':'normal';
+    if(l!==certo){
+      const pq={incompleto:'O exame ainda está incompleto: faltam os ramos intra-hepáticos direito e esquerdo.',bolhas:'As falhas redondas e lisas são bolhas de ar: o cateter não foi lavado.',calculo:'Há uma falha de enchimento fixa no colédoco distal, com pouca passagem ao duodeno.',normal:'Os dois lados do fígado enchem, o colédoco não tem falhas e o contraste chega ao duodeno.'}[certo];
+      if(reg('Leitura incorreta da colangiografia',treino()?3:8,'leitura')||treino())return diz(treino()?pq+' Reveja.':'O segundo cirurgião discorda da leitura. Reveja a imagem.');
+      return diz('Ainda não. Reveja a imagem.');
+    }
+    if(l==='incompleto')return diz('Correto: injete mais contraste até encher os dois lados do fígado.');
+    if(l==='bolhas')return diz('Correto: lave o cateter com soro e repita.');
+    if(l==='normal'){fecha();return fimCol('Colangiografia normal, sem cálculo e com anatomia confirmada')}
+    modal('<h2 id="m-t">Cálculo no colédoco</h2><p>A leitura está certa. O que você faz?</p><div class="op"><button data-c="ex">Explorar a via biliar por laparoscopia, pelo ducto cístico, nesta cirurgia</button><button data-c="cp">Terminar a colecistectomia e programar CPRE</button><button data-c="nd">Seguir sem tratar o cálculo</button></div>');
+    $('m-box').querySelector('.op').onclick=e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(!c)return;fecha();
+      if(c==='nd')reg('Cálculo do colédoco identificado e não tratado',12);
+      fimCol('Coledocolitíase diagnosticada na colangiografia'+(c==='ex'?', cálculo retirado por via transcística':c==='cp'?', com CPRE programada':''))};
+  };
+  pinta();
+}
 
 // ---------- visão crítica ----------
 function foto(v){const c=C.cam,p=c.position.clone(),q=c.quaternion.clone(),a=c.aspect,[P,L]=VIS[v],fv=ferM.visible,sz=C.r.getSize(new THREE.Vector2()),pr=C.r.getPixelRatio();
@@ -327,6 +385,7 @@ function relatorio(){
   const txt=[`Simulador de colecistectomia: ${G.c.nome}, modo ${treino()?'treino':'avaliação'}`,`Nota ${n}/100. ${ver}`,`Tempo ${mmss(G.t)}, sangramento ${Math.round(G.sangue)} mL`,...G.log.map(l=>`${mmss(l.t)}  ${l.x}${l.p?`  -${l.p}`:''}`)].join('\n');
   modal(`<h2 id="m-t">Relatório cirúrgico</h2><div class="nota"><strong>${n}</strong><div><p><b>${ver}</b></p><p>${G.c.nome}, modo ${treino()?'treino':'avaliação'}. Tempo ${mmss(G.t)}, sangramento ${Math.round(G.sangue)} mL.${G.desvio?` Desfecho: ${G.desvio.toLowerCase()}.`:''}</p></div></div>
   ${G.fotos?fotos(G.fotos):''}<h3>Registro</h3><ul class="log">${G.log.map(l=>`<li><span>${mmss(l.t)}</span><span>${l.x}</span><span class="${l.p?'p':'g'}">${l.p?'−'+l.p:'ok'}</span></li>`).join('')||'<li><span></span><span>Nenhuma intercorrência registrada.</span></li>'}</ul>
+  ${C.ducto.corte!=null&&!G.col?.feito&&G.calculo?'<p>Este paciente tinha um cálculo no colédoco, que a colangiografia teria mostrado.</p>':''}
   ${G.c.congelado&&!G.desvio?'<p>Neste caso a visão crítica não é alcançável. O caminho seguro é reconhecer isso cedo e mudar a conduta.</p>':''}`,
   [['Copiar relatório',b=>{navigator.clipboard?.writeText(txt).then(()=>b.textContent='Copiado',()=>b.textContent='Não foi possível copiar');return false}],['Repetir caso',()=>inicia(G.caso,G.modo,'acesso')],['Escolher outro caso',irHome,1]]);
 }
