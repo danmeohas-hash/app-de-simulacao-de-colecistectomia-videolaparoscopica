@@ -11,7 +11,7 @@ const LEITURA = [
   ['incompleto','Exame incompleto, falta contraste']
 ];
 // v: mL injetados. Enche o cístico, o colédoco, o duodeno e, por último, os ramos hepáticos.
-function desenhaRx(cv,{v,calculo,bolhas,rotulos}){
+function desenhaRx(cv,{v,calculo,bolhas,rotulos,anat}){
   const g=cv.getContext('2d'),W=520,H=400,f=(a,b)=>Math.min(1,Math.max(0,(v-a)/(b-a)));
   g.setTransform(2,0,0,2,0,0);
   const bg=g.createRadialGradient(250,190,30,260,200,330);bg.addColorStop(0,'#bfc2c2');bg.addColorStop(1,'#6f7373');g.fillStyle=bg;g.fillRect(0,0,W,H);
@@ -23,12 +23,13 @@ function desenhaRx(cv,{v,calculo,bolhas,rotulos}){
   const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const k=c.getContext('2d');k.scale(2,2);k.lineCap='round';k.strokeStyle='#16181a';k.shadowColor='#16181a';k.shadowBlur=3;
   const via=(d,w,p)=>{if(p<=0)return;const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d',d);const L=e.getTotalLength();k.lineWidth=w;k.setLineDash([L*p,L*2]);k.stroke(new Path2D(d))};
   const w=calculo?18:12;
-  via('M168 262Q205 268 222 246T258 226',6,f(0,1.5));
+  const cist={curto:'M216 240Q238 240 258 226',longo:'M168 262Q216 258 234 276T266 294'}[anat]||'M168 262Q205 268 222 246T258 226',ab=anat==='aberrante';
+  via(cist,6,f(0,1.5));
   via('M258 226Q268 275 270 305T250 352',w,f(1.5,4));
   const pd=calculo?f(9,14)*.45:f(4,8);
   via('M238 356Q205 340 200 300',calculo?14:26,pd);via('M238 356Q240 392 300 388',calculo?12:26,pd);
   via('M258 226Q254 185 262 150',w,f(4,7));
-  via('M262 150Q240 118 200 104T130 84',8,f(7,11));via('M222 111Q190 122 160 150',6,f(8,12));via('M160 93Q140 74 128 48',4,f(9.5,12));via('M176 134Q150 136 122 128',4,f(9.5,12));
+  via('M262 150Q240 118 200 104T130 84',8,f(7,11));via(ab?'M256 196Q226 190 200 172T146 158':'M222 111Q190 122 160 150',6,f(8,12));via('M160 93Q140 74 128 48',4,f(9.5,12));via(ab?'M196 170Q166 176 134 194':'M176 134Q150 136 122 128',4,f(9.5,12));
   via('M262 150Q286 116 326 104T410 74',8,f(7,11));via('M346 98Q366 74 368 46',4,f(9.5,12));via('M330 102Q356 116 392 114',4,f(9.5,12));
   k.setLineDash([]);k.shadowBlur=2;k.globalCompositeOperation='destination-out';
   const furo=(x,y,a,b,r=0)=>{k.beginPath();k.ellipse(x,y,a,b,r,0,7);k.fill()};
@@ -36,10 +37,11 @@ function desenhaRx(cv,{v,calculo,bolhas,rotulos}){
   if(bolhas){furo(262,250,3.6,3.6);furo(268,272,4.2,4.2);furo(257,196,3.4,3.4)}
   g.globalAlpha=.86;g.drawImage(c,0,0,W,H);g.globalAlpha=1;
   // cateter e clipe, radiopacos
-  g.strokeStyle='#3c4144';g.lineWidth=3;g.beginPath();g.moveTo(60,400);g.quadraticCurveTo(110,290,178,263);g.stroke();
-  g.strokeStyle='#0d0f10';g.lineWidth=3;g.beginPath();g.moveTo(158,250);g.lineTo(162,274);g.moveTo(163,249);g.lineTo(167,273);g.stroke();
+  const dx=anat==='curto'?46:0,dy=anat==='curto'?-23:0;
+  g.strokeStyle='#3c4144';g.lineWidth=3;g.beginPath();g.moveTo(60,400);g.quadraticCurveTo(110,290,178+dx,263+dy);g.stroke();
+  g.strokeStyle='#0d0f10';g.lineWidth=3;g.beginPath();g.moveTo(158+dx,250+dy);g.lineTo(162+dx,274+dy);g.moveTo(163+dx,249+dy);g.lineTo(167+dx,273+dy);g.stroke();
   // colimador
   const r=g.createRadialGradient(260,200,196,260,200,214);r.addColorStop(0,'#0000');r.addColorStop(1,'#050607');g.fillStyle=r;g.fillRect(0,0,W,H);
   if(rotulos){g.font='600 14px Barlow,sans-serif';const t=(s,x,y,a)=>{if(!a)return;const l=g.measureText(s).width;g.fillStyle='#04191dd0';g.fillRect(x-5,y-14,l+10,20);g.fillStyle='#f1f6f4';g.fillText(s,x,y)};
-    t('Ducto cístico',92,228,v>=1.5);t('Colédoco',288,290,v>=4);t('Duodeno',122,334,v>=8);t('Hepático direito',106,178,v>=11);t('Hepático esquerdo',300,152,v>=11)}
+    t('Ducto cístico',92,ab?242:228,v>=1.5);t('Colédoco',288,290,v>=4);t('Duodeno',122,334,v>=8);t('Hepático direito',ab?120:106,ab?130:178,v>=11);t('Setorial posterior',92,ab?214:0,ab&&v>=11);t('Hepático esquerdo',300,152,v>=11)}
 }

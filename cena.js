@@ -112,21 +112,25 @@ const Cena={
     add(new Tubo([V(-6,-2.3,-.6),V(-4,-3,.1),V(-2.2,-3.5,.5),V(-.2,-3.9,.4)],u=>.78*(1+.14*Math.abs(Math.sin(u*17))),mat('#f0c8b4',{map:t.intestino}),80,24,'viscera').mesh);
     for(let i=0;i<34;i++){const o=bolha(mix(.45,.95,rnd()),M.gord,'viscera');o.position.set(mix(-5,4.5,rnd()),mix(-4.8,-2.7,rnd()),mix(-1.1,.4,rnd()));add(o)}
     // Vias biliares e artérias
-    this.cbd=new Tubo([V(1.7,2.1,-1.6),V(1.42,.6,-.12),V(1.22,-.85,.12),V(1.1,-2,.12),V(1,-3.2,-.2)],.21,M.via,60,18,'cbd');add(this.cbd.mesh);
+    const curto=caso.anat==='curto',longo=caso.anat==='longo';
+    this.cbd=new Tubo(curto?[V(1.7,2.1,-1.6),V(1.3,.8,-.15),V(.45,-.27,.2),V(.75,-1.5,.15),V(1,-3.2,-.2)]:[V(1.7,2.1,-1.6),V(1.42,.6,-.12),V(1.22,-.85,.12),V(1.1,-2,.12),V(1,-3.2,-.2)],.21,M.via,60,18,'cbd');add(this.cbd.mesh);
     const rh=caso.corcova?[V(3,-3.4,-.3),V(2.6,-1.4,-.25),V(2.1,.1,-.3),V(1.25,.72,-.42),V(.45,.6,.12),V(.12,.95,.12),V(.55,1.6,-.45)]:[V(3,-3.4,-.3),V(2.6,-1.4,-.25),V(2.1,.3,-.35),V(1.35,1.02,-.52),V(.75,1.2,-.3),V(.45,1.9,-.6)];
     this.rha=new Tubo(rh,.115,M.arteria,60,14,'rha');add(this.rha.mesh);
-    this.ducto=this.via('ducto',[V(-.6,.2,.52),V(-.1,-.08,.42),V(.5,-.32,.28),V(1.2,-.82,.12)],.1,M.ducto);
+    this.ducto=this.via('ducto',curto?[V(-.6,.2,.52),V(-.12,.03,.42),V(.4,-.22,.24)]:longo?[V(-.6,.2,.52),V(.08,-.08,.42),V(.72,-.48,.38),V(.86,-1.25,.34),V(1.1,-1.95,.12)]:[V(-.6,.2,.52),V(-.1,-.08,.42),V(.5,-.32,.28),V(1.2,-.82,.12)],.1,M.ducto);
     this.arteria=this.via('arteria',caso.corcova?[V(-1.02,.85,.95),V(-.45,.8,.55),V(.13,.9,.14)]:[V(-1.02,.85,.95),V(-.4,.86,.5),V(.2,1.05,.05),V(.75,1.2,-.28)],.055,M.arteria);
+    // Ducto setorial posterior direito, de implantação baixa: cruza o triângulo sem entrar na vesícula
+    this.aberr=null;if(caso.anat==='aberrante'){this.aberr=new Tubo([V(-.05,1.85,-.8),V(.3,1.05,-.2),V(.72,.4,.08),V(1.3,-.3,.05)],.085,M.via,40,14,'aberr');add(this.aberr.mesh)}
     // Vesícula
     const ag=caso.agudo,gt=sRGB(tex(512,512,(g,w,h)=>{speck(g,w,h,ag?'#a5574a':'#8fa58c',ag?['#c07a64','#8b3a34','#b86d50','#d0a079']:['#a9b99c','#76938a','#b7bd96','#7f9d95'],500,8,40,.35);veins(g,w,h,ag?26:15,ag?'#7a1510bb':'#a3392faa',ag?2.6:2)}));
     this.gb=new Tubo(GB.solta,gbRaio(ag),mat('#fff',{map:gt,bumpScale:.008,roughness:.3,clearcoat:.8}),90,36,'gb');add(this.gb.mesh);
     // Gordura e peritônio a dissecar
     this.bol=[];
     const B=(x,y,z,r,g,m=M.gord)=>{const o=bolha(r,m.clone(),'bol');o.position.set(x,y,z);o.userData.b={g,h:1,s0:o.scale.clone(),c0:o.material.color.clone(),duro:false};this.bol.push(o);add(o)};
-    for(let i=0;i<8;i++){const p=this.ducto.curve.getPointAt(.06+i*.078);B(p.x+(rnd()-.5)*.08,p.y+(rnd()-.35)*.12,p.z+.14,mix(.17,.23,rnd()),'d')}
+    for(let i=0;i<8;i++){const p=this.ducto.curve.getPointAt(.06+i*.078*Math.min(1,1.95/this.ducto.len));B(p.x+(rnd()-.5)*.08,p.y+(rnd()-.35)*.12,p.z+.14,mix(.17,.23,rnd()),'d')}
     for(let i=0;i<6;i++){const p=this.arteria.curve.getPointAt(.22+i*.12);B(p.x,p.y+(rnd()-.5)*.1,p.z+.12,mix(.15,.21,rnd()),'a')}
-    for(const[x,y]of[[-.42,.55],[-.12,.32],[-.1,.62],[.2,.12],[.22,.45],[.25,.75],[.55,.05],[.56,.4],[.6,.72],[.88,-.02],[.85,.42]])B(x,y,mix(.42,.05,clamp((x+.4)/1.3)),mix(.2,.27,rnd()),'t');
-    for(const[x,y,z]of[[-1.15,.32,.35],[-.85,.12,.25],[-.55,-.05,.25],[-.25,-.2,.18],[.05,-.3,.1],[.35,-.45,.05],[-.65,.25,.05],[-.2,.1,0]])B(x,y,z,mix(.19,.25,rnd()),'p');
+    const ap=x=>curto&&x>-.42?-.42+(x+.42)*.55:x; // triângulo estreito
+    for(const[x,y]of[[-.42,.55],[-.12,.32],[-.1,.62],[.2,.12],[.22,.45],[.25,.75],[.55,.05],[.56,.4],[.6,.72],[.88,-.02],[.85,.42]])B(ap(x),y,mix(.42,.05,clamp((x+.4)/1.3)),mix(.2,.27,rnd()),'t');
+    for(const[x,y,z]of[[-1.15,.32,.35],[-.85,.12,.25],[-.55,-.05,.25],[-.25,-.2,.18],[.05,-.3,.1],[.35,-.45,.05],[-.65,.25,.05],[-.2,.1,0]])B(ap(x),y,z,mix(.19,.25,rnd()),'p');
     for(const[x,y,z]of[[-.62,1.12,.25],[-.68,1.36,.15],[-.72,1.6,.05],[-.78,1.84,.02],[-.42,1.2,.0],[-.5,1.55,-.1]])B(x,y,z,mix(.16,.21,rnd()),'l');
     if(caso.congelado)this.bol.forEach((o,i)=>{if('dt'.includes(o.userData.b.g)&&i%2===0){o.userData.b.duro=true;o.material.dispose();o.material=M.fibro.clone();o.userData.b.c0=o.material.color.clone()}});
     // Ligamento hepatoduodenal (zona de perigo)

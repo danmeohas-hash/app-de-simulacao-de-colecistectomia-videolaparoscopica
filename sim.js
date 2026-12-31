@@ -3,7 +3,8 @@ const $=i=>document.getElementById(i), C=Cena, stage=$('stage'), cv=$('cv');
 const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const VIS={geral:[V(0,-.3,10.5),V(-.3,.9,0)],anterior:[V(.5,-.5,6.4),V(0,.4,.2)],posterior:[V(-3.7,-3.7,4.3),V(-.3,.2,.1)],leito:[V(.4,.2,8.2),V(-1.4,2,0)]};
 const PORTA={gancho:V(6.5,4.5,6.5),aux:V(-7,.5,6),fundo:V(-6,8,5)};
-let escolha={caso:'eletiva',modo:'treino'},G=null,home=true,fer='pinca',ferM=null,vista='geral',zoom=1,ptr={x:0,y:0,in:false,down:false},tip=V(0,0,2),alvoTip=V(0,0,2),hit=null,ult=0,msgT=0,rot=true;
+let escolha={caso:'eletiva',modo:'treino',anat:'sorteada'},G=null,home=true,fer='pinca',ferM=null,vista='geral',zoom=1,ptr={x:0,y:0,in:false,down:false},tip=V(0,0,2),alvoTip=V(0,0,2),hit=null,ult=0,msgT=0,rot=true;
+const lim=()=>ANATOMIAS[G.anat].lim,sorteia=k=>SORTEIO[k][Math.floor(Math.random()*SORTEIO[k].length)];
 const treino=()=>G.modo==='treino';
 const ls={get(){try{return JSON.parse(localStorage.getItem('colelap')||'{}')}catch{return{}}},set(o){try{localStorage.setItem('colelap',JSON.stringify(o))}catch{}}};
 const mmss=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
@@ -36,15 +37,17 @@ function pintaInicio(){
   $('modos').innerHTML=[['treino','Treino','Rótulos, linha R4U e orientação'],['prova','Avaliação','Sem ajuda, nota no final']].map(m=>`<button role="radio" id="m-${m[0]}" data-m="${m[0]}" aria-checked="${m[0]===escolha.modo}">${m[1]}<small>${m[2]}</small></button>`).join('');
 }
 $('inicio').onclick=e=>{const b=e.target.closest('[data-c],[data-m]');if(!b)return;if(b.dataset.c)escolha.caso=b.dataset.c;else escolha.modo=b.dataset.m;pintaInicio();$(b.id).focus()};
-$('b-go').onclick=()=>inicia(escolha.caso,escolha.modo,'acesso');
+$('anat').innerHTML='<option value="sorteada">Sorteada a cada cirurgia</option>'+Object.entries(ANATOMIAS).map(([k,a])=>`<option value="${k}">${a.nome}</option>`).join('');$('anat').value=escolha.anat;$('anat').onchange=e=>escolha.anat=e.target.value;
+$('b-go').onclick=()=>inicia(escolha.caso,escolha.modo,'acesso',escolha.anat==='sorteada'?sorteia(escolha.caso):escolha.anat);
 function irHome(){home=true;document.body.classList.add('home');$('inicio').hidden=false;$('acesso').hidden=true;zumbe(false);
   novo('eletiva','treino');salta('clipagem');$('msg').className='';home=true;vai('geral');pintaInicio()}
-function novo(caso,modo){
-  const c=CASOS[caso];G={caso,modo,c,etapa:'acesso',t:0,sangue:0,co:0,lift:0,lat:0,liftA:0,latA:0,peel:0,peelA:0,solta:0,soltaA:0,vcs:false,vcsTent:0,fotos:null,log:[],unico:{},calor:{},duro:0,portas:0,fim:false,col:null,calculo:Math.random()<c.calculo,ensaca:0,faces:{},critico:null};
+function novo(caso,modo,anat){
+  if(!ANATOMIAS[anat])anat=caso==='aguda'?'corcova':'habitual';
+  const c={...CASOS[caso],anat,corcova:anat==='corcova'};G={caso,modo,anat,c,etapa:'acesso',t:0,sangue:0,co:0,lift:0,lat:0,liftA:0,latA:0,peel:0,peelA:0,solta:0,soltaA:0,vcs:false,vcsTent:0,fotos:null,log:[],unico:{},calor:{},duro:0,portas:0,fim:false,col:null,calculo:Math.random()<c.calculo,ensaca:0,faces:{},critico:null};
   C.monta(c);C.gb.set(GB.solta);
 }
-function inicia(caso,modo,et){
-  novo(caso,modo);home=false;document.body.classList.remove('home');$('inicio').hidden=true;rot=modo==='treino';C.r4u.visible=false;
+function inicia(caso,modo,et,anat){
+  novo(caso,modo,anat);home=false;document.body.classList.remove('home');$('inicio').hidden=true;rot=modo==='treino';C.r4u.visible=false;
   if(et!=='acesso')salta(et);else entra('acesso');
 }
 // Leva a cena ao começo de uma etapa (repetir etapa, retomar sessão, capa)
@@ -83,6 +86,7 @@ function painel(){
      :p?`<h2>Trocarte ${G.portas+1} de 4</h2><p><b>${p.n}</b><br>${p.d}</p><p>Toque no abdome para posicionar${treino()?'; o círculo mostra o alvo':''}.</p>`:'<h2>Portais posicionados</h2><p>Quatro trocartes inseridos, os três últimos sob visão direta.</p>';
   }else{const g=G.col&&!G.col.feito&&G.etapa==='clipagem'?GCOL[G.col.e]:GUIA[G.etapa];h=treino()?`<h2>${g[0]}</h2><p>${g[1]}</p><p>${g[2]}</p>`:`<h2>${g[0]}</h2>`;
     if(treino()&&G.etapa==='disseccao')h+='<div id="prog"></div>'}
+  if(treino()&&G.etapa==='clipagem'&&!(G.col&&!G.col.feito)&&ANATOMIAS[G.anat].dica)h+=`<p><b>Atenção:</b> ${ANATOMIAS[G.anat].dica}</p>`;
   $('guia').innerHTML=h;if(G.etapa==='clipagem'&&G.col?.feito&&treino())$('guia').insertAdjacentHTML('beforeend','<p>Colangiografia concluída. No ducto, os 2 clipes do paciente vão além da incisão.</p>');const pr=$('pr');if(pr)pr.oninput=()=>{G.prv=+pr.value;$('prv').textContent=pr.value};
   const a=$('acts');a.innerHTML='';const bt=(n,f,pri)=>{const b=document.createElement('button');b.textContent=n;if(pri)b.className='pri';b.onclick=f;a.append(b)};
   if(G.etapa==='acesso'){if(G.portas===1&&G.co<8)bt('Insuflar',insufla,1);if(G.portas===4)bt('Introduzir a óptica',()=>entra('exposicao'),1)}
@@ -159,11 +163,11 @@ const tela=p=>{const q=p.clone().project(C.cam);return{x:(q.x+1)/2*W(),y:(1-q.y)
 // estrutura tubular mais próxima do toque, em pixels
 function perto(){
   let m=null;const lim=26;
-  for(const[k,o]of[['ducto',C.ducto],['arteria',C.arteria],['cbd',C.cbd],['rha',C.rha]])for(let i=0;i<=60;i++){
-    const u=i/60;if(o.corte!=null&&G.etapa!=='clipagem'&&u<o.corte)continue;const p=tela(o.curve.getPointAt(u)),d=Math.hypot(p.x-ptr.x,p.y-ptr.y)+(k==='cbd'||k==='rha'?6:0);if(d<lim&&(!m||d<m.d))m={k,o,u,d}}
+  for(const[k,o]of[['ducto',C.ducto],['arteria',C.arteria],['cbd',C.cbd],['rha',C.rha],...(C.aberr?[['aberr',C.aberr]]:[])])for(let i=0;i<=60;i++){
+    const u=i/60;if(o.corte!=null&&G.etapa!=='clipagem'&&u<o.corte)continue;const p=tela(o.curve.getPointAt(u)),d=Math.hypot(p.x-ptr.x,p.y-ptr.y)+('cbd rha aberr'.includes(k)?6:0);if(d<lim&&(!m||d<m.d))m={k,o,u,d}}
   return m;
 }
-const NOME={ducto:'ducto cístico',arteria:'artéria cística',cbd:'colédoco',rha:'artéria hepática direita'};
+const NOME={ducto:'ducto cístico',arteria:'artéria cística',cbd:'colédoco',rha:'artéria hepática direita',aberr:'ducto setorial posterior direito'};
 
 // ---------- ações por toque ----------
 function toque(){
@@ -195,14 +199,15 @@ function clipa(){
     reg('Clipagem sem visão crítica de segurança',25,'semvcs');
   }
   if(n.k==='cbd')return critica('Clipagem do colédoco','O clipe foi aplicado na via biliar principal. É o erro clássico: o colédoco tracionado parece continuação do ducto cístico. A visão crítica nas duas faces existe para evitar esta confusão.');
+  if(n.k==='aberr')return critica('Clipagem de ducto aberrante','O ducto setorial posterior direito foi clipado. Ele drena parte do fígado e não entra na vesícula: siga cada estrutura até a parede da vesícula antes de clipar.');
   if(n.k==='rha')return critica('Clipagem da artéria hepática direita','A artéria em corcova passa junto à vesícula e pode ser confundida com a cística. Um vaso calibroso no triângulo exige seguir seu trajeto até a parede da vesícula.');
   if(n.k==='ducto'&&G.col&&n.o.corte==null){const c=G.col;
     if(!c.feito&&c.e!=='clipe')return msg('Com a colangiografia em curso, não clipe o lado do paciente: o contraste não passaria.',1);
-    if(!c.feito&&n.u>.5)return msg('Para a colangiografia, clipe o ducto junto à vesícula.',1);
+    if(!c.feito&&n.u>lim()*.6)return msg('Para a colangiografia, clipe o ducto junto à vesícula.',1);
     if(c.feito&&n.u<c.u+.08/n.o.len)return msg('Clipe além da incisão, do lado do paciente.',1);
   }
   const o=n.o,min=.1/o.len;if(o.clips.some(c=>Math.abs(c.u-n.u)<min))return msg('Muito próximo do outro clipe. Deslize alguns milímetros.');
-  if(n.k==='ducto'&&n.u>.84){reg('Clipe junto ao colédoco: risco de estenose',8);msg('Clipe muito próximo do colédoco: risco de estenose da via biliar.',1)}
+  if(n.k==='ducto'&&n.u>lim()){reg('Clipe junto ao colédoco: risco de estenose',8);msg('Clipe muito próximo do colédoco: risco de estenose da via biliar.',1)}
   if(n.k==='arteria'&&o.corte==null){
     if(n.u*o.len<.6)return msg('Muito junto da vesícula. Deixe espaço para seccionar com o gancho.');
     if(treino()&&o.clips.length)return msg('Um clipe basta na artéria. Seccione com o gancho, do lado da vesícula.');
@@ -210,7 +215,7 @@ function clipa(){
   C.poeClip(o,n.u);bipe(900,.06,.1);
   const s=C.poc.find(p=>p.origem===o.nome);if(s&&o.corte!=null&&n.u>o.corte){s.taxa=0;msg('Coto controlado com clipe. Aspire para confirmar.')}
   else if(n.k==='arteria')msg(treino()?'Artéria clipada. Agora o gancho, entre o clipe e a vesícula.':'Artéria clipada.');
-  else if(n.u<=.84)msg(`Clipe ${o.clips.length} no ducto.`);
+  else if(n.u<=lim())msg(`Clipe ${o.clips.length} no ducto.`);
   if(n.k==='ducto'&&G.col?.e==='clipe'){G.col.e='incisao';usa('tesoura');msg('Agora, a incisão parcial do ducto, além do clipe.');painel()}
   if(o.corte!=null)verClip();
 }
@@ -220,11 +225,12 @@ function corte(){
   if(G.etapa==='exposicao')return msg('Exponha o triângulo primeiro.',1);
   if(!G.vcs)reg('Secção sem visão crítica de segurança',25,'semvcs');
   if(n.k==='cbd')return critica('Secção do colédoco','Transecção da via biliar principal, com necessidade de reconstrução em centro hepatobiliar.');
+  if(n.k==='aberr')return critica('Secção de ducto aberrante','O ducto setorial posterior direito foi seccionado, com fístula biliar de um setor do fígado.');
   if(n.k==='rha')return critica('Secção da artéria hepática direita','Hemorragia importante e isquemia do lobo hepático direito.');
   if(n.o.corte!=null)return msg('Esta estrutura já foi seccionada.');
   if(n.k==='ducto'&&G.col&&!G.col.feito){
     if(G.col.e==='clipe')return msg('Primeiro, um clipe do lado da vesícula.');if(G.col.e==='cateter')return msg('O ducto já está aberto. Passe o cateter.');
-    const m=Math.max(...n.o.clips.map(c=>c.u));if(n.u<m+.09/n.o.len)return msg('Faça a incisão além do clipe, do lado do paciente.');if(n.u>.65)return msg('Muito perto do colédoco. Incise mais junto ao clipe.',1);
+    const m=Math.max(...n.o.clips.map(c=>c.u));if(n.u<m+.09/n.o.len)return msg('Faça a incisão além do clipe, do lado do paciente.');if(n.u>lim()*.78)return msg('Muito perto do colédoco. Incise mais junto ao clipe.',1);
     G.col.u=n.u;G.col.e='cateter';C.incisa(n.o,n.u);usa('cateter');msg('Ducto aberto parcialmente. Introduza o cateter.');return painel();
   }
   if(n.k==='arteria'){if(treino())return msg('A artéria se secciona com o gancho, depois de um clipe do lado do paciente.',1);reg('Artéria seccionada com tesoura, sem coagular o lado da vesícula',3)}
@@ -277,7 +283,7 @@ function segura(dt){
   if(!g){if(k==='poca')msg('Aspire o campo para ver o ponto sangrante.');return}
   if(k==='poca'){const q=o.userData.p;if(q.origem!=='leito')return msg(q.origem==='vesicula'?'Bile se aspira, não se coagula.':'Coto se controla com clipe, não com energia.',1);
     if(q.q>.22)return msg('Muito sangue sobre o ponto: aspire primeiro.');q.coag+=dt;if(q.coag>.8&&q.taxa){q.taxa=0;q.q=.02;C.tiraPoca(q);folga();msg('Ponto coagulado.')}return}
-  if(k==='cbd'||k==='rha'){msg(`Energia sobre ${k==='cbd'?'o colédoco':'a artéria hepática direita'}. Solte agora.`,1);if(esquenta(k,dt,.9))critica(k==='cbd'?'Lesão térmica do colédoco':'Lesão da artéria hepática direita','A energia foi aplicada sobre a estrutura nobre. Trabalhe junto à vesícula, acima da linha R4U, com pulsos curtos e o gancho afastado do pedículo.');return}
+  if(k==='cbd'||k==='rha'||k==='aberr'){msg(`Energia sobre ${k==='rha'?'a':'o'} ${NOME[k]}. Solte agora.`,1);if(esquenta(k,dt,.9))critica(k==='rha'?'Lesão da artéria hepática direita':`Lesão térmica do ${NOME[k]}`,'A energia foi aplicada sobre a estrutura nobre. Trabalhe junto à vesícula, acima da linha R4U, com pulsos curtos e o gancho afastado do pedículo.');return}
   if(k==='perigo'){msg('Abaixo da linha R4U, sobre o ligamento hepatoduodenal: zona de perigo.',1);if(esquenta(k,dt,.8)){reg('Dissecção abaixo da linha R4U',8);G.calor[k]=0;G.per=(G.per||0)+1;if(G.per>3)critica('Lesão térmica do colédoco','A dissecção continuou no ligamento hepatoduodenal, fora do triângulo hepatocístico.')}return}
   if(k==='ducto'||k==='arteria'){const e=C[k];if(e.corte!=null&&(k==='arteria'||G.etapa!=='clipagem'))return;msg(`Energia rente ${k==='ducto'?'ao ducto cístico':'à artéria cística'}. Use o Maryland.`,1);
     if(esquenta(k,dt,1.5)){G.calor[k]=-3;reg(`Lesão térmica: ${NOME[k]}`,8);if(k==='arteria'&&!C.poc.some(q=>q.origem==='leito'))C.poca(p.clone(),'sangue',.8,'leito')}return}
@@ -289,7 +295,7 @@ function escala(o,g){const b=o.userData.b,h=clamp(b.h);o.scale.copy(b.s0).multip
 
 // ---------- colangiografia (opcional, antes de seccionar o ducto) ----------
 function iniciaCol(){
-  const c=C.ducto.clips;if(c.length>1||c.some(x=>x.u>.55))return msg('Já há clipe do lado do paciente: o contraste não chegaria ao colédoco.',1,5);
+  const c=C.ducto.clips;if(c.length>1||c.some(x=>x.u>lim()*.65))return msg('Já há clipe do lado do paciente: o contraste não chegaria ao colédoco.',1,5);
   G.col={e:c.length?'incisao':'clipe'};bandeja();vai('anterior');usa(c.length?'tesoura':'clip');painel();
 }
 function cancelaCol(){
@@ -302,7 +308,7 @@ function radioscopia(){
   modal(`<h2 id="m-t">Radioscopia</h2><canvas id="rx" class="rx" width="1040" height="800" role="img" aria-label="Imagem da colangiografia"></canvas>
   <label for="cg-v" style="border:0;padding:0;min-height:0;display:block">Contraste injetado: <b id="cg-n"></b> mL</label><input type="range" id="cg-v" min="0" max="15" step="0.5">
   <button id="cg-s"></button><h3>Sua leitura</h3><p id="cg-r" role="status"></p><div class="op">${LEITURA.map(l=>`<button data-l="${l[0]}">${l[1]}</button>`).join('')}</div>`,[['Voltar ao campo']]);
-  const pinta=()=>{desenhaRx($('rx'),{v:s.v,calculo:G.calculo,bolhas:s.bolhas,rotulos:treino()});$('cg-n').textContent=String(s.v).replace('.',',');$('cg-v').value=s.v;$('cg-s').textContent=s.lavado?(s.v?'Lavar com soro e repetir':'Cateter lavado'):'Lavar o cateter com soro'};
+  const pinta=()=>{desenhaRx($('rx'),{anat:G.anat,v:s.v,calculo:G.calculo,bolhas:s.bolhas,rotulos:treino()});$('cg-n').textContent=String(s.v).replace('.',',');$('cg-v').value=s.v;$('cg-s').textContent=s.lavado?(s.v?'Lavar com soro e repetir':'Cateter lavado'):'Lavar o cateter com soro'};
   const diz=t=>{const r=$('cg-r');r.textContent=t;if(t)r.scrollIntoView({block:'nearest'})};
   $('cg-v').oninput=e=>{const v=+e.target.value;if(!s.lavado&&v>0)s.bolhas=true;s.v=Math.max(s.v,v);pinta()};
   $('cg-s').onclick=()=>{s.lavado=true;s.bolhas=false;s.v=0;diz('');pinta()};
@@ -316,7 +322,7 @@ function radioscopia(){
     }
     if(l==='incompleto')return diz('Correto: injete mais contraste até encher os dois lados do fígado.');
     if(l==='bolhas')return diz('Correto: lave o cateter com soro e repita.');
-    if(l==='normal'){fecha();return fimCol('Colangiografia normal, sem cálculo e com anatomia confirmada')}
+    if(l==='normal'){fecha();return fimCol('Colangiografia sem cálculo'+(ANATOMIAS[G.anat].rx?`: ${ANATOMIAS[G.anat].rx}`:' e com anatomia habitual'))}
     modal('<h2 id="m-t">Cálculo no colédoco</h2><p>A leitura está certa. O que você faz?</p><div class="op"><button data-c="ex">Explorar a via biliar por laparoscopia, pelo ducto cístico, nesta cirurgia</button><button data-c="cp">Terminar a colecistectomia e programar CPRE</button><button data-c="nd">Seguir sem tratar o cálculo</button></div>');
     $('m-box').querySelector('.op').onclick=e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(!c)return;fecha();
       if(c==='nd')reg('Cálculo do colédoco identificado e não tratado',12);
@@ -374,7 +380,7 @@ function fechamento(){
     relatorio();return false},1]]);
 }
 function critica(t,x){
-  if(G.critico)return;G.critico=t;reg(t,60);const et=G.etapa,ini=()=>{const l=G.log,a=G.t,cas=G.caso,mo=G.modo;novo(cas,mo);G.t=a;G.log=l;rot=mo==='treino';salta(et)};
+  if(G.critico)return;G.critico=t;reg(t,60);const et=G.etapa,ini=()=>{const l=G.log,a=G.t,cas=G.caso,mo=G.modo;novo(cas,mo,G.anat);G.t=a;G.log=l;rot=mo==='treino';salta(et)};
   modal(`<h2 id="m-t">${t}</h2><p>${x}</p><p>Na vida real: interromper, pedir ajuda, drenar e referenciar a um centro hepatobiliar.</p>`,treino()?[['Ver relatório',()=>{relatorio();return false}],['Repetir esta etapa',ini,1]]:[['Ver relatório',()=>{relatorio();return false},1]]);
 }
 function relatorio(){
@@ -385,9 +391,10 @@ function relatorio(){
   const txt=[`Simulador de colecistectomia: ${G.c.nome}, modo ${treino()?'treino':'avaliação'}`,`Nota ${n}/100. ${ver}`,`Tempo ${mmss(G.t)}, sangramento ${Math.round(G.sangue)} mL`,...G.log.map(l=>`${mmss(l.t)}  ${l.x}${l.p?`  -${l.p}`:''}`)].join('\n');
   modal(`<h2 id="m-t">Relatório cirúrgico</h2><div class="nota"><strong>${n}</strong><div><p><b>${ver}</b></p><p>${G.c.nome}, modo ${treino()?'treino':'avaliação'}. Tempo ${mmss(G.t)}, sangramento ${Math.round(G.sangue)} mL.${G.desvio?` Desfecho: ${G.desvio.toLowerCase()}.`:''}</p></div></div>
   ${G.fotos?fotos(G.fotos):''}<h3>Registro</h3><ul class="log">${G.log.map(l=>`<li><span>${mmss(l.t)}</span><span>${l.x}</span><span class="${l.p?'p':'g'}">${l.p?'−'+l.p:'ok'}</span></li>`).join('')||'<li><span></span><span>Nenhuma intercorrência registrada.</span></li>'}</ul>
+  <p><b>Anatomia deste caso:</b> ${ANATOMIAS[G.anat].nome.toLowerCase()}. ${(ANATOMIAS[G.anat].dica||'').replace(/^Ducto cístico (curto|longo e paralelo ao colédoco): ./,m=>m.slice(-1).toUpperCase())}</p>
   ${C.ducto.corte!=null&&!G.col?.feito&&G.calculo?'<p>Este paciente tinha um cálculo no colédoco, que a colangiografia teria mostrado.</p>':''}
   ${G.c.congelado&&!G.desvio?'<p>Neste caso a visão crítica não é alcançável. O caminho seguro é reconhecer isso cedo e mudar a conduta.</p>':''}`,
-  [['Copiar relatório',b=>{navigator.clipboard?.writeText(txt).then(()=>b.textContent='Copiado',()=>b.textContent='Não foi possível copiar');return false}],['Repetir caso',()=>inicia(G.caso,G.modo,'acesso')],['Escolher outro caso',irHome,1]]);
+  [['Copiar relatório',b=>{navigator.clipboard?.writeText(txt).then(()=>b.textContent='Copiado',()=>b.textContent='Não foi possível copiar');return false}],['Repetir caso',()=>inicia(G.caso,G.modo,'acesso',G.anat)],['Escolher outro caso',irHome,1]]);
 }
 
 // ---------- quadro a quadro ----------
@@ -404,7 +411,8 @@ function forma(){
 const ROT=[['Fundo',()=>C.gb.curve.getPointAt(.08),()=>G.etapa==='exposicao'],['Infundíbulo',()=>C.gb.curve.getPointAt(.8).add(V(-.35,0,.3)),()=>!G.ensaca&&G.peelA<.1],
  ['Ducto cístico',()=>C.ducto.curve.getPointAt(.62),()=>fr('d')>.6],['Artéria cística',()=>C.arteria.curve.getPointAt(.55).add(V(0,.12,0)),()=>fr('a')>.6],
  ['Colédoco',()=>C.cbd.curve.getPointAt(.52),()=>G.lift],['Fígado',()=>V(2.4,2.6,figZ(2.4,2.6)),()=>1],['Duodeno',()=>V(3,-2.5,.9),()=>1],['Sulco de Rouvière',()=>V(-3.2,.45,figZ(-3.2,.45)),()=>G.lift],
- ['Linha R4U',()=>V(2.1,-.62,.8),()=>C.r4u.visible],['A. hepática direita',()=>C.rha.curve.getPointAt(.68),()=>G.c.corcova&&fr('t')>.7]];
+ ['Linha R4U',()=>V(2.1,-.62,.8),()=>C.r4u.visible],['A. hepática direita',()=>C.rha.curve.getPointAt(.68),()=>G.c.corcova&&fr('t')>.7],
+ ['Ducto setorial posterior',()=>C.aberr.curve.getPointAt(.6),()=>C.aberr&&fr('t')>.7]];
 $('labels').innerHTML=ROT.map(r=>`<span>${r[0]}</span>`).join('');
 function rotulos(){
   const on=rot&&treino()&&!home&&G.etapa!=='acesso',L=$('labels'),R=raio(),oc=[];L.hidden=!on;if(!on)return;
@@ -449,10 +457,10 @@ function quadro(ms){
 function boot(d){
   try{C.init(cv)}catch(e){$('inicio').querySelector('.cx').innerHTML='<h1>Este navegador não abriu o 3D</h1><p>O simulador precisa de WebGL. Ative a aceleração gráfica ou use outro navegador.</p>';return}
   new ResizeObserver(tamanho).observe(stage);usa('pinca');irHome();
-  if(d?.caso&&CASOS[d.caso]&&ETAPAS.some(e=>e.id===d.etapa)){escolha={caso:d.caso,modo:d.modo};inicia(d.caso,d.modo,d.etapa);G.t=d.t||0;G.sangue=d.s||0;G.log=d.log||[]}
+  if(d?.caso&&CASOS[d.caso]&&ETAPAS.some(e=>e.id===d.etapa)){Object.assign(escolha,{caso:d.caso,modo:d.modo});inicia(d.caso,d.modo,d.etapa,d.anat);G.t=d.t||0;G.sangue=d.s||0;G.log=d.log||[]}
   C.camP.copy(VIS[vista][0]);C.camT.copy(VIS[vista][1]);tamanho();requestAnimationFrame(quadro);
 }
-const hot=window.claude?.hot;hot?.snapshot?.(()=>G&&!home&&!G.fim?{caso:G.caso,modo:G.modo,etapa:G.etapa,t:G.t,s:G.sangue,log:G.log}:{});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>G&&!home&&!G.fim?{caso:G.caso,modo:G.modo,anat:G.anat,etapa:G.etapa,t:G.t,s:G.sangue,log:G.log}:{});
 if(!window.THREE)$('inicio').querySelector('.cx').innerHTML='<h1>O motor 3D não carregou</h1><p>Verifique a conexão e recarregue a página.</p>';
 else hot?.ready?hot.ready(boot):boot(hot?.data);
 window.simDepurar={get G(){return G},C,inicia,salta,entra,tela,vai,usa,VIS};

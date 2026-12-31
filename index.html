@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Simulador de colecistectomia</title>
-<meta name="claude:search" content="Simulador 3D interativo de colecistectomia videolaparoscópica em português. A pessoa posiciona trocartes, disseca o triângulo hepatocístico, confirma a visão crítica de segurança, clipa, faz colangiografia opcional, secciona e retira a vesícula, com três casos, modo treino e avaliação e relatório final. Visual de torre de vídeo cirúrgica, com campo operatório e instrumentos. Também: laparoscopic cholecystectomy simulator, jogo de cirurgia.">
+<meta name="claude:search" content="Simulador 3D interativo de colecistectomia videolaparoscópica em português. A pessoa posiciona trocartes, disseca o triângulo hepatocístico, confirma a visão crítica de segurança, clipa, faz colangiografia opcional, secciona e retira a vesícula, com três casos, variações anatômicas, modo treino e avaliação e relatório final. Visual de torre de vídeo cirúrgica, com campo operatório e instrumentos. Também: laparoscopic cholecystectomy simulator, jogo de cirurgia.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -54,6 +54,7 @@
     <p>Opere do primeiro trocarte à retirada da peça. Escolha um caso e o modo.</p>
     <div id="casos" role="radiogroup" aria-label="Caso"></div>
     <div id="modos" role="radiogroup" aria-label="Modo"></div>
+    <label id="l-anat" for="anat">Anatomia <select id="anat"></select></label>
     <button id="b-go" class="pri">Iniciar cirurgia</button>
     <small>Pacientes fictícios. Ferramenta educativa: não substitui treinamento supervisionado nem orienta conduta em pacientes reais.</small>
   </div>
